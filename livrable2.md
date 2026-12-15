@@ -49,6 +49,8 @@ Test du 15/12 sur un contact du groupe (Maeen), en envoi réel. La campagne « L
 
 Contrôle côté LinkedIn, lu sur Unipile dans la conversation de Maeen : le message de 14:40:52 contient une pièce jointe de type vidéo (`video/mp4`, 5 114 194 octets, 960×540, 53 s), livrée (`is_delivered: true`). Maeen confirme qu’elle se lit directement dans LinkedIn. Le CRM est ensuite revenu en mode simulation. Journal complet : `livrable2/log-crm-maeen-video5.txt`.
 
+![La vidéo reçue par Maeen dans LinkedIn, en pièce jointe du message de 14:40, lisible directement dans la conversation](captures/maeen-video-linkedin.png)
+
 Pour y arriver, trois réglages ont été nécessaires, tous testés sur Maeen :
 
 | Essai | Résultat | Correction |
