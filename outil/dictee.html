@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Dictée · Kilomètre</title>
+<style>
+  :root { --fond: #0f1115; --carte: #181b21; --texte: #e6e8eb; --doux: #9aa1ab; --jaune: #FFC53D; --rouge: #E5484D; --vert: #30A46C; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 20px 32px; border-bottom: 1px solid #262a31; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0 16px 0 0; }
+  .onglet { background: none; border: 1px solid #2c313a; color: var(--texte); padding: 8px 14px; border-radius: 999px; cursor: pointer; font: inherit; }
+  .onglet[aria-pressed="true"] { background: var(--jaune); color: #111; border-color: var(--jaune); font-weight: 600; }
+  .onglet .etat { margin-left: 6px; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 32px 140px; }
+  .source { color: var(--doux); font-size: 14px; margin-bottom: 20px; }
+  .partie { background: var(--carte); border-radius: 14px; padding: 18px 22px; margin-bottom: 14px; }
+  .partie b { display: block; color: var(--jaune); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+  .partie p { margin: 0; font-size: 24px; line-height: 1.5; }
+  .barre { position: fixed; left: 0; right: 0; bottom: 0; background: #14171c; border-top: 1px solid #262a31; padding: 16px 32px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .barre button, .barre label { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 12px 18px; cursor: pointer; }
+  #rec { background: var(--rouge); color: #fff; min-width: 190px; }
+  #rec.actif { animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .65; } }
+  #garder { background: var(--vert); color: #fff; }
+  #garder:disabled { opacity: .4; cursor: default; }
+  .fichier { background: #2c313a; color: var(--texte); }
+  .fichier input { display: none; }
+  #chrono { font-variant-numeric: tabular-nums; color: var(--doux); min-width: 60px; }
+  #msg { color: var(--doux); font-size: 14px; flex: 1 1 100%; }
+  audio { height: 40px; }
+</style>
+</head>
+<body>
+<header><h1>Dictée du script</h1><nav id="onglets"></nav></header>
+<main>
+  <div class="source" id="source"></div>
+  <div id="script"></div>
+</main>
+<div class="barre">
+  <button id="rec">● Enregistrer</button>
+  <span id="chrono">0:00</span>
+  <audio id="ecoute" controls hidden></audio>
+  <button id="garder" disabled>Garder cette prise</button>
+  <label class="fichier">Envoyer un fichier audio<input type="file" id="fichier" accept="audio/*"></label>
+  <div id="msg">Lisez le script à voix haute, à votre rythme. Une seule prise suffit ; la vidéo se monte toute seule ensuite.</div>
+</div>
+<script>
+const NOMS = { attention: 'Attention', interet: 'Intérêt', desir: 'Désir', action: 'Action' };
+let prospects = [], courant = null, rec = null, prise = null, debut = 0, minuterie = null, dictees = [];
+const $ = id => document.getElementById(id);
+
+async function charger() {
+  prospects = await fetch('/outil/prospects.json').then(r => r.json());
+  dictees = await fetch('/dictees').then(r => r.json());
+  $('onglets').innerHTML = '';
+  prospects.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'onglet'; b.setAttribute('aria-pressed', courant === p.slug);
+    b.innerHTML = p.agence + '<span class="etat">' + (dictees.some(f => f.startsWith(p.slug + '.')) ? '✓' : '') + '</span>';
+    b.onclick = () => choisir(p.slug);
+    $('onglets').appendChild(b);
+  });
+  if (!courant) choisir(prospects[0].slug);
+}
+function choisir(slug) {
+  courant = slug; const p = prospects.find(x => x.slug === slug);
+  [...$('onglets').children].forEach((b, i) => b.setAttribute('aria-pressed', prospects[i].slug === slug));
+  $('source').textContent = p.agence + ' · ' + p.lieu + ' — sources : ' + Object.values(p.sources).join(' · ');
+  $('script').innerHTML = Object.keys(NOMS).map(k => `<div class="partie"><b>${NOMS[k]}</b><p>${p.script[k]}</p></div>`).join('');
+  prise = null; $('garder').disabled = true; $('ecoute').hidden = true;
+}
+$('rec').onclick = async () => {
+  if (rec && rec.state === 'recording') { rec.stop(); return; }
+  const flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const morceaux = [];
+  rec = new MediaRecorder(flux, { mimeType: 'audio/webm;codecs=opus' });
+  rec.ondataavailable = e => morceaux.push(e.data);
+  rec.onstop = () => {
+    flux.getTracks().forEach(t => t.stop()); clearInterval(minuterie);
+    prise = new Blob(morceaux, { type: 'audio/webm' });
+    $('ecoute').src = URL.createObjectURL(prise); $('ecoute').hidden = false;
+    $('garder').disabled = false; $('rec').textContent = '● Recommencer'; $('rec').classList.remove('actif');
+    $('msg').textContent = 'Réécoutez. Si ça vous va, cliquez sur « Garder cette prise ».';
+  };
+  rec.start(); debut = Date.now();
+  $('rec').textContent = '■ Arrêter'; $('rec').classList.add('actif');
+  minuterie = setInterval(() => { const s = Math.floor((Date.now() - debut) / 1000); $('chrono').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 250);
+};
+async function envoyer(blob, ext) {
+  $('msg').textContent = 'Envoi…';
+  const r = await fetch(`/enregistrer?type=dictee&slug=${courant}&ext=${ext}`, { method: 'POST', body: blob }).then(r => r.json());
+  $('msg').textContent = r.ok ? 'Dictée enregistrée (' + r.fichier + '). Le montage de la vidéo démarre tout seul, comptez la durée de la dictée plus 30 secondes.' : 'Échec de l’envoi.';
+  await charger();
+}
+$('garder').onclick = () => prise && envoyer(prise, 'webm');
+$('fichier').onchange = e => { const f = e.target.files[0]; if (f) envoyer(f, (f.name.split('.').pop() || 'm4a').toLowerCase()); };
+charger();
+</script>
+</body>
+</html>

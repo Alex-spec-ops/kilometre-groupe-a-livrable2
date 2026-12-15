@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Vérification</title>
+<style>body{margin:0;background:#222;color:#fff;font:14px Segoe UI}canvas{display:block}</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas><pre id="r"></pre>
+<script>
+// Contrôle d'une vidéo produite : durée, piste audio, et planche de 6 images.
+const slug = new URLSearchParams(location.search).get('p');
+const envoyer = (ext, corps) => fetch(`/enregistrer?type=controle&slug=${slug}&ext=${ext}`, { method: 'POST', body: corps });
+let etape = 'début';
+const attendre = (el, ev, ms = 15000) => new Promise((ok, ko) => { el.addEventListener(ev, ok, { once: true }); setTimeout(() => ko(new Error('délai ' + ev)), ms); });
+(async () => {
+  // durée et son : lus depuis la piste audio décodée (le WebM de MediaRecorder n'indique pas sa durée)
+  etape = 'audio';
+  const octets = await (await fetch('/videos/' + slug + '.webm')).arrayBuffer();
+  const buf = await new AudioContext().decodeAudioData(octets.slice(0));
+  const c = buf.getChannelData(0); let m = 0; for (let i = 0; i < c.length; i += 50) m = Math.max(m, Math.abs(c[i]));
+  etape = 'vidéo';
+  const v = document.createElement('video'); v.muted = true; v.preload = 'auto';
+  v.src = URL.createObjectURL(new Blob([octets], { type: 'video/webm' }));
+  await attendre(v, 'loadeddata');
+  const d = buf.duration, g = document.getElementById('c').getContext('2d');
+  for (let i = 0; i < 6; i++) {
+    etape = 'image ' + i;
+    v.currentTime = d * (i + 0.5) / 6; await attendre(v, 'seeked');
+    g.drawImage(v, (i % 3) * 427, Math.floor(i / 3) * 360, 426, 240);
+    g.fillStyle = '#fff'; g.font = '16px Segoe UI'; g.fillText(v.currentTime.toFixed(1) + ' s', (i % 3) * 427 + 8, Math.floor(i / 3) * 360 + 262);
+  }
+  const res = JSON.stringify({ duree_audio_s: +d.toFixed(1), largeur: v.videoWidth, hauteur: v.videoHeight, crete_audio: +m.toFixed(2), taille_mo: +(octets.byteLength / 1e6).toFixed(1) });
+  await new Promise(ok => document.getElementById('c').toBlob(b => envoyer('png', b).then(ok), 'image/png'));
+  await envoyer('json', res);
+})().catch(e => envoyer('json', JSON.stringify({ erreur: e.message, etape })));
+</script></body></html>

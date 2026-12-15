@@ -1,0 +1,153 @@
+[
+  {
+    "slug": "ionykar",
+    "agence": "IonyKar",
+    "lieu": "Bastille · Paris 12e",
+    "crm_prospect_id": 23,
+    "sources": {
+      "site": "https://www.ionykar.fr/ (capture du 15/12/2026)",
+      "avis": "Fiche Google Maps « IonyKar | Location voiture Bastille & Gare de Lyon », 53 Bd de la Bastille, avis 1★ du 29/08/2026 (collecté par la prospection Apify du CRM)",
+      "note": "4,8★ sur 55 avis Google (même collecte)"
+    },
+    "avis": {
+      "date": "29/08/2026",
+      "note": 1,
+      "extrait": "On m’a facturé 350€ sur ma caution pour 3 micro rayures INVISIBLE et des frais de dossier."
+    },
+    "script": {
+      "attention": "Salut, c’est Alexandre, de Kilomètre. Je suis sur le site d’IonyKar, ton agence de Bastille. Tu promets : sans frais cachés.",
+      "interet": "Tu as 4,8 étoiles sur Google. Mais le 29 août, une cliente t’a mis une étoile : 350 euros retenus sur sa caution pour trois micro-rayures qu’elle dit invisibles.",
+      "desir": "Cet avis te coûte plus cher que la rayure : il reste sur ta fiche et casse ta promesse. Avec Kilomètre, ton client photographie lui-même la voiture au départ et au retour, photos horodatées. Une rayure déjà là, tu ne la factures plus. Une vraie, tu la prouves en une photo.",
+      "action": "Quinze minutes cette semaine pour t’en parler ?"
+    },
+    "site": {
+      "image": "../captures/ionykar-site.png",
+      "hauteur_utile": 2250,
+      "defilement": [
+        0,
+        430
+      ],
+      "pointeur": [
+        [
+          640,
+          250,
+          0.1
+        ],
+        [
+          360,
+          770,
+          0.65
+        ],
+        [
+          360,
+          770,
+          1
+        ]
+      ]
+    },
+    "question": "15 minutes cette semaine, pour IonyKar Bastille ?",
+    "version_script": "v2 tutoiement, plus direct (15/12)"
+  },
+  {
+    "slug": "ada-toulon",
+    "agence": "ADA Toulon Gare",
+    "lieu": "23 rue Mirabeau · Toulon",
+    "crm_prospect_id": 26,
+    "sources": {
+      "site": "https://www.ada.fr/location-voiture-toulon-gare (capture du 15/12/2026)",
+      "avis": "Fiche Google Maps « ADA Toulon gare SNCF », avis 1★ du 18/08/2026 (collecté par la prospection Apify du CRM)",
+      "note": "4,9★ sur 326 avis Google (affiché sur la page de l’agence)"
+    },
+    "avis": {
+      "date": "18/08/2026",
+      "note": 1,
+      "extrait": "J'ai rendu ma voiture de location à ADA avec une griffure à l'arrière gauche. J'avais pris le pack zen assez cher mais sensé limiter la franchise à 350€ […] ADA ajoute alors des frais pour atteindre les 500€ laissés en caution."
+    },
+    "script": {
+      "attention": "Salut, c’est Alexandre, de Kilomètre. Je regarde la page de ton agence ADA Toulon Gare, rue Mirabeau.",
+      "interet": "4,9 sur Google avec plus de trois cents avis, c’est rare. Mais en août, un client t’a mis une étoile : griffure à l’arrière gauche, pack Zen pris pour plafonner sa franchise à 350 euros, et il dit avoir quand même payé jusqu’aux 500 euros de caution.",
+      "desir": "Le problème, ce n’est pas la griffure : c’est qu’il ne croit pas au montant. Avec Kilomètre, ton client photographie lui-même la voiture au départ et au retour, photos horodatées, et ce que tu retiens s’appuie dessus. Il voit la preuve, il n’a plus de raison d’écrire cet avis.",
+      "action": "On en parle quinze minutes cette semaine ?"
+    },
+    "site": {
+      "image": "../captures/ada-toulon-site.png",
+      "hauteur_utile": 1000,
+      "defilement": [
+        0,
+        280
+      ],
+      "pointeur": [
+        [
+          640,
+          200,
+          0.1
+        ],
+        [
+          900,
+          735,
+          0.6
+        ],
+        [
+          900,
+          735,
+          1
+        ]
+      ]
+    },
+    "question": "15 minutes cette semaine, pour ADA Toulon Gare ?",
+    "version_script": "v2 tutoiement, plus direct (15/12)"
+  },
+  {
+    "slug": "leoandgo",
+    "agence": "Leo&Go",
+    "lieu": "Autopartage · Lyon",
+    "crm_prospect_id": 13,
+    "sources": {
+      "site": "http://leoandgo.com/ (capture du 15/12/2026)",
+      "avis": "Fiche Google Maps « Leo&Go » (Lyon), avis 1★ du 24/10/2026 (collecté par la prospection Apify du CRM)"
+    },
+    "avis": {
+      "date": "24/10/2026",
+      "note": 1,
+      "extrait": "Ayant eu un très léger accrochage on m à demandé de payer 900€ de réparation. À ce jour je n ai tjs pas reçu la facture du garage alors que j en ai fait la demande."
+    },
+    "script": {
+      "attention": "Salut, c’est Alexandre, de Kilomètre. Je suis sur le site de Leo&Go : une voiture pour une heure, un week-end ou un mois, en un clic.",
+      "interet": "En autopartage, ton client part et rentre seul. Le 24 octobre, l’un d’eux t’a mis une étoile : 900 euros demandés pour un très léger accrochage, et il dit attendre encore la facture du garage.",
+      "desir": "Sans état des lieux partagé, c’est ta parole contre la sienne. Avec Kilomètre, ton client fait l’état des lieux photo depuis son téléphone, au départ et au retour, photos horodatées. Le dommage, sa date et la photo partent avec la facture.",
+      "action": "Quinze minutes cette semaine pour voir si ça se branche sur ton appli ?"
+    },
+    "site": {
+      "image": "../captures/leoandgo-lyon-site.png",
+      "hauteur_utile": 2300,
+      "defilement": [
+        0,
+        760
+      ],
+      "pointeur": [
+        [
+          360,
+          330,
+          0.1
+        ],
+        [
+          248,
+          55,
+          0.35
+        ],
+        [
+          640,
+          830,
+          0.8
+        ],
+        [
+          640,
+          830,
+          1
+        ]
+      ]
+    },
+    "question": "15 minutes cette semaine, pour Leo&Go ?",
+    "version_script": "v2 tutoiement, plus direct (15/12)"
+  }
+]

@@ -1,0 +1,5 @@
+[
+  { "slug": "ionykar", "fichier": "videos/ionykar.webm", "mo": 6.0, "secondes_montage": 54, "duree_video_s": 51.5, "dictee_recue": "13:56:19" },
+  { "slug": "ada-toulon", "fichier": "videos/ada-toulon.webm", "mo": 6.7, "secondes_montage": 63, "duree_video_s": 60.1, "dictee_recue": "13:58:27" },
+  { "slug": "leoandgo", "fichier": "videos/leoandgo.webm", "mo": 5.9, "secondes_montage": 51, "duree_video_s": 47.6, "dictee_recue": "14:00:02" }
+]

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Montage vidéo · Kilomètre</title>
+<style>
+  html, body { margin: 0; background: #111; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+// Montage automatique d'une vidéo façon Loom à partir de : fiche prospect (prospects.json),
+// capture de son site, et dictée de l'utilisateur. Aucune intervention humaine ici.
+// ?p=<slug>            enregistre la vidéo et l'envoie au serveur local
+// ?p=<slug>&t=<sec>    aperçu d'une image fixe à l'instant t (sans audio), pour vérifier
+const W = 1280, H = 720, BARRE = 44;
+const q = new URLSearchParams(location.search);
+const slug = q.get('p');
+const apercu = q.has('t');
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+
+const charger = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const lerp = (a, b, x) => a + (b - a) * x;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+function lignes(txt, largeur, police) {
+  g.font = police;
+  const mots = txt.split(/\s+/), out = [];
+  let l = '';
+  for (const m of mots) {
+    const essai = l ? l + ' ' + m : m;
+    if (g.measureText(essai).width > largeur && l) { out.push(l); l = m; } else l = essai;
+  }
+  if (l) out.push(l);
+  return out;
+}
+function arrondi(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+// ---- Découpage du script : 4 parties AIDA -> sous-titres ----
+const PARTIES = ['attention', 'interet', 'desir', 'action'];
+function decouper(texte) {
+  const phrases = texte.match(/[^.?!]+[.?!]*/g).map(s => s.trim()).filter(Boolean);
+  const out = [];
+  for (const p of phrases) {
+    if (p.length <= 80) { out.push(p); continue; }
+    let reste = p;
+    while (reste.length > 80) {
+      let coupe = reste.lastIndexOf(', ', 80);
+      if (coupe < 30) coupe = reste.lastIndexOf(' ', 72);
+      out.push(reste.slice(0, coupe + (reste[coupe] === ',' ? 1 : 0)).trim());
+      reste = reste.slice(coupe + 1).trim();
+    }
+    if (reste) out.push(reste);
+  }
+  return out;
+}
+
+// Silences de la dictée : servent à caler les sous-titres et les scènes sur la voix.
+function silences(buf) {
+  const d = buf.getChannelData(0), pas = Math.round(buf.sampleRate * 0.02), rms = [];
+  for (let i = 0; i + pas <= d.length; i += pas) { let s = 0; for (let j = i; j < i + pas; j++) s += d[j] * d[j]; rms.push(Math.sqrt(s / pas)); }
+  const max = Math.max(...rms), seuil = max * 0.06, out = [];
+  let debut = -1;
+  rms.forEach((v, k) => {
+    if (v < seuil) { if (debut < 0) debut = k; }
+    else if (debut >= 0) { if (k - debut >= 12) out.push((debut + k) / 2 * 0.02); debut = -1; }
+  });
+  // début et fin de parole
+  const premier = rms.findIndex(v => v >= seuil) * 0.02, dernier = (rms.length - [...rms].reverse().findIndex(v => v >= seuil)) * 0.02;
+  return { pauses: out, debut: premier, fin: dernier };
+}
+function caler(t, pauses, marge) {
+  let best = t, dist = marge;
+  for (const p of pauses) if (Math.abs(p - t) < dist) { dist = Math.abs(p - t); best = p; }
+  return best;
+}
+
+function chronologie(script, duree, sil) {
+  const debut = sil ? sil.debut : 0.3, fin = sil ? sil.fin : duree - 0.3;
+  const tailles = PARTIES.map(k => script[k].length), total = tailles.reduce((a, b) => a + b, 0);
+  const bornes = [debut]; let acc = 0;
+  for (let i = 0; i < 3; i++) { acc += tailles[i]; bornes.push(sil ? caler(debut + (fin - debut) * acc / total, sil.pauses, 2) : debut + (fin - debut) * acc / total); }
+  bornes.push(fin);
+  const scenes = PARTIES.map((k, i) => ({ k, t0: bornes[i], t1: bornes[i + 1] }));
+  const soustitres = [];
+  scenes.forEach(sc => {
+    const morceaux = decouper(script[sc.k]), n = morceaux.reduce((a, m) => a + m.length, 0);
+    let t = sc.t0, cumul = 0;
+    morceaux.forEach((m, i) => {
+      cumul += m.length;
+      let t1 = i === morceaux.length - 1 ? sc.t1 : sc.t0 + (sc.t1 - sc.t0) * cumul / n;
+      if (sil && i < morceaux.length - 1) t1 = caler(t1, sil.pauses, 0.8);
+      soustitres.push({ texte: m, t0: t, t1 }); t = t1;
+    });
+  });
+  // la scène « action » garde l'écran de fin jusqu'au bout de la vidéo
+  scenes[3].t1 = duree;
+  return { scenes, soustitres };
+}
+
+// ---- Dessin ----
+let P, site, chrono, niveau = 0, DUREE;
+const ROUGE = '#E5484D', JAUNE = '#FFC53D', VERT = '#30A46C', BLEU = '#3E63DD';
+
+function navigateur(scrollY, voile) {
+  g.fillStyle = '#fff'; g.fillRect(0, BARRE, W, H - BARRE);
+  const echelle = W / site.width;
+  g.drawImage(site, 0, scrollY / echelle, site.width, (H - BARRE) / echelle, 0, BARRE, W, H - BARRE);
+  if (voile) { g.fillStyle = `rgba(10,12,20,${voile})`; g.fillRect(0, BARRE, W, H - BARRE); }
+  // barre du navigateur
+  g.fillStyle = '#202124'; g.fillRect(0, 0, W, BARRE);
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(22 + i * 20, BARRE / 2, 6, 0, 7); g.fill(); });
+  arrondi(100, 9, W - 200, 26, 13); g.fillStyle = '#35363a'; g.fill();
+  g.fillStyle = '#c9cdd2'; g.font = '14px Segoe UI'; g.textBaseline = 'middle';
+  g.fillText('🔒  ' + P.sources.site.split(' ')[0].replace(/^https?:\/\//, '').replace(/\/$/, ''), 118, BARRE / 2 + 1);
+}
+
+function curseur(x, y, clic) {
+  if (clic > 0 && clic < 1) { g.strokeStyle = `rgba(229,72,77,${1 - clic})`; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 10 + 30 * clic, 0, 7); g.stroke(); }
+  g.save(); g.translate(x, y);
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 22); g.lineTo(6, 17); g.lineTo(10, 26); g.lineTo(14, 24); g.lineTo(10, 15); g.lineTo(17, 15); g.closePath();
+  g.fillStyle = '#111'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.fill(); g.stroke(); g.restore();
+}
+
+function trajet(points, x) {
+  // points : [[x, y, fraction], ...] en coordonnées de la capture
+  let a = points[0], b = points[points.length - 1];
+  for (let i = 0; i < points.length - 1; i++) if (x >= points[i][2] && x <= points[i + 1][2]) { a = points[i]; b = points[i + 1]; break; }
+  const f = b[2] === a[2] ? 1 : ease((x - a[2]) / (b[2] - a[2]));
+  const clic = points.findIndex(p => p[2] > 0.15 && x >= p[2] && x < p[2] + 0.12);
+  return { x: lerp(a[0], b[0], f), y: lerp(a[1], b[1], f), clic: clic >= 0 ? (x - points[clic][2]) / 0.12 : 0 };
+}
+
+function sceneAttention(t, sc) {
+  const x = clamp((t - sc.t0) / (sc.t1 - sc.t0), 0, 1);
+  const [y0, y1] = P.site.defilement;
+  const scrollY = lerp(y0, y1, ease(clamp((x - 0.35) / 0.6, 0, 1)));
+  navigateur(scrollY, 0);
+  const c = trajet(P.site.pointeur, x);
+  curseur(c.x * W / 1280, BARRE + c.y * W / 1280 - scrollY, c.clic);
+  // bandeau d'ouverture : le prospect se reconnaît tout de suite
+  const a = clamp(Math.min(t / 0.5, (sc.t0 + 4.5 - t) / 0.6), 0, 1);
+  if (a > 0) {
+    g.globalAlpha = a; arrondi(40, BARRE + 110, 520, 84, 16); g.fillStyle = 'rgba(17,17,17,.86)'; g.fill();
+    g.fillStyle = '#fff'; g.font = '600 28px Segoe UI'; g.textBaseline = 'top'; g.fillText('Pour ' + P.agence, 64, BARRE + 124);
+    g.fillStyle = '#b4b8bf'; g.font = '18px Segoe UI'; g.fillText(P.lieu + ' · vidéo faite pour toi', 64, BARRE + 160);
+    g.globalAlpha = 1;
+  }
+  return scrollY;
+}
+
+function etoiles(x, y, n, taille) {
+  for (let i = 0; i < 5; i++) { g.fillStyle = i < n ? '#FBBC04' : '#dadce0'; g.font = taille + 'px Segoe UI Symbol'; g.fillText('★', x + i * taille * 1.05, y); }
+}
+
+function sceneInteret(t, sc, scrollFin) {
+  const x = clamp((t - sc.t0) / (sc.t1 - sc.t0), 0, 1);
+  const entree = ease(clamp((t - sc.t0) / 0.7, 0, 1));
+  navigateur(scrollFin, 0.55 * entree);
+  const cw = 820, cx = (W - cw) / 2;
+  const txt = '« ' + P.avis.extrait + ' »';
+  const L = lignes(txt, cw - 80, '24px Segoe UI');
+  const ch = 190 + L.length * 36, cy = BARRE + (H - BARRE - ch) / 2 - 30 + (1 - entree) * 60;
+  g.globalAlpha = entree;
+  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30; arrondi(cx, cy, cw, ch, 18); g.fillStyle = '#fff'; g.fill(); g.shadowBlur = 0;
+  g.textBaseline = 'top';
+  g.fillStyle = BLEU; g.beginPath(); g.arc(cx + 58, cy + 58, 24, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.font = '600 22px Segoe UI'; g.textAlign = 'center'; g.fillText('C', cx + 58, cy + 45); g.textAlign = 'left';
+  g.fillStyle = '#202124'; g.font = '600 22px Segoe UI'; g.fillText('Avis Google sur ' + P.agence, cx + 98, cy + 30);
+  etoiles(cx + 98, cy + 62, P.avis.note, 22);
+  g.fillStyle = '#5f6368'; g.font = '18px Segoe UI'; g.fillText(P.avis.date, cx + 230, cy + 64);
+  // le texte de l'avis se surligne au fil de la voix
+  const surligne = clamp((x - 0.15) / 0.6, 0, 1) * L.length;
+  L.forEach((l, i) => {
+    const y = cy + 112 + i * 36;
+    const part = clamp(surligne - i, 0, 1);
+    if (part > 0) { g.font = '24px Segoe UI'; g.fillStyle = 'rgba(255,197,61,.45)'; g.fillRect(cx + 38, y - 2, g.measureText(l).width * part + 4, 32); }
+    g.fillStyle = '#202124'; g.font = '24px Segoe UI'; g.fillText(l, cx + 40, y);
+  });
+  g.fillStyle = '#80868b'; g.font = '15px Segoe UI'; g.fillText('Source : avis public Google Maps, ' + P.avis.date + ' (extrait cité mot pour mot)', cx + 40, cy + ch - 36);
+  g.globalAlpha = 1;
+}
+
+function photo(x, y, w, h, etiquette, heure, rayure) {
+  arrondi(x, y, w, h, 12); g.fillStyle = '#e9ecef'; g.fill();
+  // silhouette de voiture
+  g.fillStyle = '#9aa4b2';
+  arrondi(x + w * .14, y + h * .45, w * .72, h * .22, 14); g.fill();
+  arrondi(x + w * .28, y + h * .30, w * .42, h * .2, 18); g.fill();
+  g.fillStyle = '#4b5563'; [0.3, 0.7].forEach(p => { g.beginPath(); g.arc(x + w * p, y + h * .68, h * .08, 0, 7); g.fill(); });
+  if (rayure) { g.strokeStyle = ROUGE; g.lineWidth = 3; g.beginPath(); g.arc(x + w * .78, y + h * .55, 22, 0, 7); g.stroke(); }
+  arrondi(x + 10, y + 10, 92, 26, 13); g.fillStyle = 'rgba(17,17,17,.75)'; g.fill();
+  g.fillStyle = '#fff'; g.font = '600 14px Segoe UI'; g.textBaseline = 'middle'; g.fillText(etiquette, x + 22, y + 24);
+  g.fillStyle = '#111'; g.font = '15px Consolas'; g.fillText('📷 ' + heure + ' · GPS ✓', x + 12, y + h - 18);
+}
+
+function sceneDesir(t, sc) {
+  const x = clamp((t - sc.t0) / (sc.t1 - sc.t0), 0, 1);
+  const e = ease(clamp((t - sc.t0) / 0.6, 0, 1));
+  g.fillStyle = '#0f1115'; g.fillRect(0, 0, W, H);
+  g.globalAlpha = e; g.textBaseline = 'top';
+  g.fillStyle = JAUNE; g.font = '600 18px Segoe UI'; g.fillText('CE QUE KILOMÈTRE CHANGERAIT POUR ' + P.agence.toUpperCase(), 80, 60);
+  g.fillStyle = '#fff'; g.font = '600 38px Segoe UI'; g.fillText('L’état des lieux photo, fait par le client, horodaté', 80, 92);
+  const w = 520, h = 260, y = 165;
+  photo(80, y, w, h, 'DÉPART', '09:12', false);
+  const e2 = ease(clamp((x - 0.3) / 0.15, 0, 1));
+  g.globalAlpha = e * e2; photo(680, y, w, h, 'RETOUR', '18:47', true);
+  g.globalAlpha = e;
+  const pts = ['Le client photographie lui-même le véhicule, au départ et au retour', 'Chaque photo est horodatée : un dommage déjà présent ne se refacture pas', 'Un vrai dommage se prouve en une photo, jointe à la facture'];
+  pts.forEach((p, i) => {
+    const a = ease(clamp((x - 0.2 - i * 0.2) / 0.12, 0, 1));
+    g.globalAlpha = e * a; g.fillStyle = VERT; g.font = '600 22px Segoe UI'; g.fillText('✓', 80, 455 + i * 40);
+    g.fillStyle = '#e6e8eb'; g.font = '22px Segoe UI'; g.fillText(p, 112, 455 + i * 40);
+  });
+  g.globalAlpha = 1;
+}
+
+function sceneAction(t, sc) {
+  const e = ease(clamp((t - sc.t0) / 0.6, 0, 1));
+  g.fillStyle = '#0f1115'; g.fillRect(0, 0, W, H);
+  g.globalAlpha = e; g.textBaseline = 'top'; g.textAlign = 'center';
+  g.fillStyle = JAUNE; g.font = '600 20px Segoe UI'; g.fillText('UNE SEULE QUESTION', W / 2, 200);
+  const L = lignes(P.question, 1000, '600 52px Segoe UI');
+  L.forEach((l, i) => { g.fillStyle = '#fff'; g.font = '600 52px Segoe UI'; g.fillText(l, W / 2, 250 + i * 66); });
+  g.fillStyle = '#b4b8bf'; g.font = '24px Segoe UI'; g.fillText('Réponds simplement « oui » à mon message LinkedIn.', W / 2, 290 + L.length * 66);
+  g.fillStyle = '#80868b'; g.font = '18px Segoe UI'; g.fillText('Alexandre · Kilomètre · état des lieux photo pour loueurs', W / 2, 540);
+  g.textAlign = 'left'; g.globalAlpha = 1;
+}
+
+function bulle() {
+  // pastille « webcam » de Loom : ici, l'initiale et le niveau de la voix (pas de visage)
+  const x = 92, y = H - 92, r = 52 + niveau * 10;
+  g.fillStyle = 'rgba(62,99,221,.35)'; g.beginPath(); g.arc(x, y, r + 8, 0, 7); g.fill();
+  g.fillStyle = BLEU; g.beginPath(); g.arc(x, y, 52, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.font = '600 40px Segoe UI'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', x, y + 2); g.textAlign = 'left';
+}
+
+function soustitre(t) {
+  const s = chrono.soustitres.find(s => t >= s.t0 && t < s.t1);
+  if (!s) return;
+  const L = lignes(s.texte, 900, '600 28px Segoe UI');
+  const h = 22 + L.length * 38, y = H - 40 - h;
+  let large = 0; g.font = '600 28px Segoe UI'; L.forEach(l => large = Math.max(large, g.measureText(l).width));
+  arrondi((W - large) / 2 - 22, y, large + 44, h, 12); g.fillStyle = 'rgba(0,0,0,.78)'; g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'top';
+  L.forEach((l, i) => g.fillText(l, W / 2, y + 12 + i * 38)); g.textAlign = 'left';
+}
+
+let scrollFin = 0;
+function image(t) {
+  const sc = chrono.scenes.find(s => t >= s.t0 && t < s.t1) || chrono.scenes[t < chrono.scenes[0].t0 ? 0 : 3];
+  const a = chrono.scenes[0];
+  scrollFin = lerp(P.site.defilement[0], P.site.defilement[1], 1);
+  if (sc.k === 'attention' || t < a.t0) sceneAttention(t, { t0: 0, t1: a.t1 });
+  else if (sc.k === 'interet') sceneInteret(t, sc, scrollFin);
+  else if (sc.k === 'desir') sceneDesir(t, sc);
+  else sceneAction(t, sc);
+  bulle(); soustitre(t);
+  const fondu = clamp(Math.min(t / 0.4, (DUREE - t) / 0.6), 0, 1);
+  if (fondu < 1) { g.fillStyle = `rgba(0,0,0,${1 - fondu})`; g.fillRect(0, 0, W, H); }
+}
+
+async function trouverDictee() {
+  const liste = await fetch('/dictees').then(r => r.json()).catch(() => []);
+  const f = liste.find(n => n.startsWith(slug + '.'));
+  return f ? '/dictees/' + f : null;
+}
+
+async function principal() {
+  const tous = await fetch('/outil/prospects.json').then(r => r.json());
+  P = tous.find(x => x.slug === slug);
+  if (!P) throw new Error('prospect inconnu : ' + slug);
+  site = await charger(P.site.image);
+  await document.fonts.ready;
+
+  if (apercu) {
+    const total = PARTIES.reduce((a, k) => a + P.script[k].length, 0);
+    DUREE = total / 15 + 3;
+    chrono = chronologie(P.script, DUREE, null);
+    image(parseFloat(q.get('t')));
+    document.title = 'APERCU ' + DUREE.toFixed(1);
+    return;
+  }
+
+  const src = await trouverDictee();
+  if (!src) throw new Error('pas de dictée pour ' + slug);
+  const ctx = new AudioContext();
+  const buf = await ctx.decodeAudioData(await fetch(src).then(r => r.arrayBuffer()));
+  const sil = silences(buf);
+  DUREE = buf.duration + 2.5;
+  chrono = chronologie(P.script, DUREE, sil);
+
+  const dest = ctx.createMediaStreamDestination(), ana = ctx.createAnalyser();
+  ana.fftSize = 512; const tamp = new Uint8Array(ana.fftSize);
+  const source = ctx.createBufferSource(); source.buffer = buf;
+  source.connect(ana); source.connect(dest);
+  const flux = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const type = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  const rec = new MediaRecorder(flux, { mimeType: type, videoBitsPerSecond: 1_800_000 });
+  const morceaux = []; rec.ondataavailable = e => e.data.size && morceaux.push(e.data);
+
+  image(0);
+  await ctx.resume();
+  rec.start(1000);
+  const t0 = ctx.currentTime + 0.3;
+  source.start(t0 + 0.6);
+  let vignette = false;
+  await new Promise(fin => {
+    const boucle = () => {
+      const t = ctx.currentTime - t0;
+      ana.getByteTimeDomainData(tamp);
+      let s = 0; for (const v of tamp) s += (v - 128) ** 2;
+      niveau = niveau * 0.7 + Math.min(1, Math.sqrt(s / tamp.length) / 30) * 0.3;
+      image(Math.max(0, t));
+      const sI = chrono.scenes[1];
+      if (!vignette && t > sI.t0 + (sI.t1 - sI.t0) * 0.7) {
+        vignette = true;
+        cv.toBlob(b => fetch(`/enregistrer?type=vignette&slug=${slug}&ext=png`, { method: 'POST', body: b }), 'image/png');
+      }
+      if (t >= DUREE) return fin();
+      setTimeout(boucle, 1000 / 30);
+    };
+    boucle();
+  });
+  rec.stop();
+  await new Promise(r => rec.onstop = r);
+  const video = new Blob(morceaux, { type: 'video/webm' });
+  await fetch(`/enregistrer?type=video&slug=${slug}&ext=webm`, { method: 'POST', body: video });
+  document.title = 'FINI ' + DUREE.toFixed(1);
+}
+principal().catch(e => { document.title = 'ERREUR ' + e.message; console.error(e); });
+</script>
+</body>
+</html>
