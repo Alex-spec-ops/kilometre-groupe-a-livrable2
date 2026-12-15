@@ -1,0 +1,7 @@
+[14:08:38] Maeen a_repondu = false
+[14:08:38] Enregistrement : {"ok":true}
+[14:08:40] Envoi réel : {"ok":true}
+[14:08:42] Démarrage : {"ok":true,"inscrits":1,"exclus":0}
+[14:10:32] Résultat : inscription termine, journal ["14:09:04 campagne_demarree ok « Livrable 2 · vidéo personnalisée (test Maeen) » démarrée avec 1 contact(s)","14:09:38 invitation_acceptee ok Invitation acceptée (déjà en relation, invitation sautée)","14:10:43 message ok message envoyé(e) sur LinkedIn via Unipile"]
+[14:10:32] Dernier message envoyé dans la messagerie : {"texte":"Maeen, j’ai fait une vidéo d’une minute pour toi, sur ton propre site et un avis Google : https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/ionykar.webm (test du livrable 2 : le lien de la vidéo est joint à l’étape 1 de la séquence)."}
+[14:10:33] Retour en simulation : {"ok":true}

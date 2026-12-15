@@ -36,6 +36,18 @@ Les trois agences viennent de la prospection du CRM : la collecte Apify des fich
 
 L'outil n'a aucune dépendance : Node.js et Microsoft Edge, déjà présents sur le poste. Pour le lancer : `node livrable2/outil/serveur.js`, puis ouvrir http://localhost:8765/.
 
+## Preuve du branchement sur le CRM
+
+Test du 15/12 sur un contact du groupe (Maeen), en envoi réel. La campagne « Livrable 2 · vidéo personnalisée (test Maeen) » a deux étapes : l'invitation, sautée parce que Maeen est déjà en relation, puis le message 1 qui contient le lien de la vidéo.
+
+| Heure | Journal du CRM |
+|---|---|
+| 14:09:04 | Campagne démarrée avec 1 contact |
+| 14:09:38 | Invitation acceptée (déjà en relation, invitation sautée) |
+| 14:10:43 | Message envoyé sur LinkedIn via Unipile, avec le lien `github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/ionykar.webm` |
+
+Le CRM est ensuite revenu en mode simulation. Le journal complet est dans `livrable2/log-crm-maeen.txt`. Le dépôt étant privé, le lien ne s'ouvre que pour les personnes invitées sur le dépôt. Pour les vrais prospects, il faudra un hébergement public non répertorié.
+
 ## Un script découpé en AIDA : IonyKar
 
 | Partie | Texte dicté | À l'écran |
