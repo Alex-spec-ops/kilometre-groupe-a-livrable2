@@ -8,9 +8,9 @@
 
 | Prospect | Fait vérifiable utilisé | Source | Vidéo |
 |---|---|---|---|
-| IonyKar, Bastille, Paris 12e | Avis 1★ du 29/08/2026 : « 350€ sur ma caution pour 3 micro rayures INVISIBLE ». Le site promet « Sans frais cachés ». | Avis Google Maps de l'agence ; www.ionykar.fr (capture du 15/12) | `livrable2/videos/ionykar.webm` (51,5 s) |
-| ADA Toulon Gare | Avis 1★ du 18/08/2026 : le pack Zen devait plafonner la franchise à 350 €, le client dit avoir payé jusqu'aux 500 € de caution. 4,9★ sur 326 avis. | Avis Google Maps ; page de l'agence sur ada.fr (capture du 15/12) | `livrable2/videos/ada-toulon.webm` (60,1 s) |
-| Leo&Go, autopartage à Lyon | Avis 1★ du 24/10/2026 : 900 € demandés pour un très léger accrochage, facture du garage jamais reçue. | Avis Google Maps ; leoandgo.com (capture du 15/12) | `livrable2/videos/leoandgo.webm` (47,6 s) |
+| IonyKar, Bastille, Paris 12e | Avis 1★ du 29/08/2026 : « 350€ sur ma caution pour 3 micro rayures INVISIBLE ». Le site promet « Sans frais cachés ». | Avis Google Maps de l'agence ; www.ionykar.fr (capture du 15/12) | [videos/ionykar.webm](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/ionykar.webm) (51,5 s) |
+| ADA Toulon Gare | Avis 1★ du 18/08/2026 : le pack Zen devait plafonner la franchise à 350 €, le client dit avoir payé jusqu'aux 500 € de caution. 4,9★ sur 326 avis. | Avis Google Maps ; page de l'agence sur ada.fr (capture du 15/12) | [videos/ada-toulon.webm](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/ada-toulon.webm) (60,1 s) |
+| Leo&Go, autopartage à Lyon | Avis 1★ du 24/10/2026 : 900 € demandés pour un très léger accrochage, facture du garage jamais reçue. | Avis Google Maps ; leoandgo.com (capture du 15/12) | [videos/leoandgo.webm](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/leoandgo.webm) (47,6 s) |
 
 Les trois agences viennent de la prospection du CRM : la collecte Apify des fiches Google Maps qui ont un avis récent sur un litige de caution ou de dommage.
 
@@ -31,6 +31,8 @@ Les trois agences viennent de la prospection du CRM : la collecte Apify des fich
 | 5. Montage | Automatique | Dès qu'une prise est gardée, le serveur local lance le montage. Edge, sans fenêtre, dessine la vidéo en 1280×720 et enregistre le son. Les pauses de la voix servent à caler les sous-titres et les changements de scène. | `outil/serveur.js`, `generer.js`, `montage.html` |
 | 6. Contrôle | Automatique | Pour chaque vidéo : durée, présence du son et planche de 6 images. | `outil/controler.js`, `verifier.html`, `controles/` |
 | 7. CRM | Automatique | Le lien de la vidéo est placé dans le message 1 de la séquence, juste après l'acceptation de l'invitation. Une vidéo de 6 Mo dépasse la limite d'1 Mo des pièces jointes, d'où le lien. | séquence de la campagne |
+
+**Dépôt GitHub privé (code, vidéos, captures)** : [github.com/Alex-spec-ops/kilometre-groupe-a-livrable2](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2). Accès à demander au groupe.
 
 L'outil n'a aucune dépendance : Node.js et Microsoft Edge, déjà présents sur le poste. Pour le lancer : `node livrable2/outil/serveur.js`, puis ouvrir http://localhost:8765/.
 
