@@ -8,9 +8,9 @@
 
 | Prospect | Fait vérifiable utilisé | Source | Vidéo |
 |---|---|---|---|
-| IonyKar, Bastille, Paris 12e | Avis 1★ du 29/08/2026 : « 350€ sur ma caution pour 3 micro rayures INVISIBLE ». Le site promet « Sans frais cachés ». | Avis Google Maps de l'agence ; www.ionykar.fr (capture du 15/12) | [videos/ionykar.webm](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/ionykar.webm) (51,5 s) |
-| ADA Toulon Gare | Avis 1★ du 18/08/2026 : le pack Zen devait plafonner la franchise à 350 €, le client dit avoir payé jusqu'aux 500 € de caution. 4,9★ sur 326 avis. | Avis Google Maps ; page de l'agence sur ada.fr (capture du 15/12) | [videos/ada-toulon.webm](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/ada-toulon.webm) (60,1 s) |
-| Leo&Go, autopartage à Lyon | Avis 1★ du 24/10/2026 : 900 € demandés pour un très léger accrochage, facture du garage jamais reçue. | Avis Google Maps ; leoandgo.com (capture du 15/12) | [videos/leoandgo.webm](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/leoandgo.webm) (47,6 s) |
+| IonyKar, Bastille, Paris 12e | Avis 1★ du 29/08/2026 : « 350€ sur ma caution pour 3 micro rayures INVISIBLE ». Le site promet « Sans frais cachés ». | Avis Google Maps de l'agence ; www.ionykar.fr (capture du 15/12) | [videos/ionykar.mp4](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/ionykar.mp4) (51,5 s, MP4 joint au message LinkedIn) |
+| ADA Toulon Gare | Avis 1★ du 18/08/2026 : le pack Zen devait plafonner la franchise à 350 €, le client dit avoir payé jusqu'aux 500 € de caution. 4,9★ sur 326 avis. | Avis Google Maps ; page de l'agence sur ada.fr (capture du 15/12) | [videos/ada-toulon.mp4](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/ada-toulon.mp4) (60,1 s, MP4 joint au message LinkedIn) |
+| Leo&Go, autopartage à Lyon | Avis 1★ du 24/10/2026 : 900 € demandés pour un très léger accrochage, facture du garage jamais reçue. | Avis Google Maps ; leoandgo.com (capture du 15/12) | [videos/leoandgo.mp4](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/leoandgo.mp4) (47,6 s, MP4 joint au message LinkedIn) |
 
 Les trois agences viennent de la prospection du CRM : la collecte Apify des fiches Google Maps qui ont un avis récent sur un litige de caution ou de dommage.
 
@@ -30,23 +30,34 @@ Les trois agences viennent de la prospection du CRM : la collecte Apify des fich
 | 4. Dictée | **Humain, la seule intervention** | Alexandre ouvre la page de dictée, lit le script affiché, réécoute, puis garde la prise. Il peut aussi envoyer un fichier audio enregistré sur son téléphone. | `outil/dictee.html` |
 | 5. Montage | Automatique | Dès qu'une prise est gardée, le serveur local lance le montage. Edge, sans fenêtre, dessine la vidéo en 1280×720 et enregistre le son. Les pauses de la voix servent à caler les sous-titres et les changements de scène. | `outil/serveur.js`, `generer.js`, `montage.html` |
 | 6. Contrôle | Automatique | Pour chaque vidéo : durée, présence du son et planche de 6 images. | `outil/controler.js`, `verifier.html`, `controles/` |
-| 7. CRM | Automatique | Le lien de la vidéo est placé dans le message 1 de la séquence, juste après l'acceptation de l'invitation. Une vidéo de 6 Mo dépasse la limite d'1 Mo des pièces jointes, d'où le lien. | séquence de la campagne |
+| 7. CRM | Automatique | La vidéo MP4 est jointe au message 1 de la séquence, juste après l'acceptation de l'invitation. Le prospect la reçoit et la lit directement dans LinkedIn, sans lien à ouvrir. Le moteur l'envoie à Unipile en multipart, une branche à part des autres envois. | séquence de la campagne |
 
 **Dépôt GitHub privé (code, vidéos, captures)** : [github.com/Alex-spec-ops/kilometre-groupe-a-livrable2](https://github.com/Alex-spec-ops/kilometre-groupe-a-livrable2). Accès à demander au groupe.
 
 L'outil n'a aucune dépendance : Node.js et Microsoft Edge, déjà présents sur le poste. Pour le lancer : `node livrable2/outil/serveur.js`, puis ouvrir http://localhost:8765/.
+La vidéo montée en WebM est convertie en MP4 960×540 par `outil/webm2mp4.ps1` (transcodeur intégré à Windows), au format accepté par LinkedIn.
 
 ## Preuve du branchement sur le CRM
 
-Test du 15/12 sur un contact du groupe (Maeen), en envoi réel. La campagne « Livrable 2 · vidéo personnalisée (test Maeen) » a deux étapes : l'invitation, sautée parce que Maeen est déjà en relation, puis le message 1 qui contient le lien de la vidéo.
+Test du 15/12 sur un contact du groupe (Maeen), en envoi réel. La campagne « Livrable 2 · vidéo IonyKar jointe (test Maeen, envoi final) » a deux étapes : l'invitation, sautée parce que Maeen est déjà en relation, puis le message 1 avec la vidéo en pièce jointe.
 
 | Heure | Journal du CRM |
 |---|---|
-| 14:09:04 | Campagne démarrée avec 1 contact |
-| 14:09:38 | Invitation acceptée (déjà en relation, invitation sautée) |
-| 14:10:43 | Message envoyé sur LinkedIn via Unipile, avec le lien `github.com/Alex-spec-ops/kilometre-groupe-a-livrable2/blob/main/videos/ionykar.webm` |
+| 14:38:07 | Campagne démarrée avec 1 contact |
+| 14:38:42 | Invitation acceptée (déjà en relation, invitation sautée) |
+| 14:40:52 | « message envoyé(e) sur LinkedIn via Unipile, avec la vidéo en pièce jointe » |
 
-Le CRM est ensuite revenu en mode simulation. Le journal complet est dans `livrable2/log-crm-maeen.txt`. Le dépôt étant privé, le lien ne s'ouvre que pour les personnes invitées sur le dépôt. Pour les vrais prospects, il faudra un hébergement public non répertorié.
+Contrôle côté LinkedIn, lu sur Unipile dans la conversation de Maeen : le message de 14:40:52 contient une pièce jointe de type vidéo (`video/mp4`, 5 114 194 octets, 960×540, 53 s), livrée (`is_delivered: true`). Le CRM est ensuite revenu en mode simulation. Journal complet : `livrable2/log-crm-maeen-video5.txt`.
+
+Pour y arriver, trois réglages ont été nécessaires, tous testés sur Maeen :
+
+| Essai | Résultat | Correction |
+|---|---|---|
+| Vidéo refusée par le CRM | « type de pièce jointe inconnu » : seuls PDF, image et audio étaient acceptés, 1 Mo maximum. | Le CRM accepte une vidéo **MP4 seulement**, jusqu'à 8 Mo. Les autres pièces jointes restent à 1 Mo, et une vidéo WebM ou un .exe restent refusés (test 18 rejoué). |
+| Vidéo de 5,1 Mo puis de 1,5 Mo envoyée en JSON | Unipile renvoie HTTP 413 « Content Too Large » et demande un envoi multipart. | Nouvelle branche du moteur : « Fichier lourd ? », « Joindre le fichier », « Envoyer la vidéo via Unipile » en multipart. |
+| Multipart avec le champ `attachments` | HTTP 400 « body/attachments : Expected array ». | Champ renommé `attachments[0]`, la notation de la documentation Unipile v2. |
+
+Une première version du test, à 14:10:43, envoyait seulement un lien vers la vidéo sur le dépôt GitHub. Elle a été abandonnée : le prospect doit recevoir la vidéo elle-même.
 
 ## Un script découpé en AIDA : IonyKar
 
@@ -79,12 +90,13 @@ Le seul coût est la collecte Apify faite pour la prospection du livrable 1, ré
 
 - La dictée. C'est voulu : la voix est celle d'Alexandre, jamais une voix clonée ni celle d'un autre.
 - La relecture du script avant de le dicter, pour vérifier les faits et le ton.
-- L'hébergement des vidéos pour obtenir un lien, à faire une fois par lot.
 
 ## La limite de l'outil
 
 - **Certains sites refusent la capture automatique** : UCAR Angers renvoie « 403 Forbidden » et Carrefour Location Nîmes affiche une vérification anti-robots. Pour ces agences, il faudrait une capture faite à la main, ou un montage sans site, seulement sur l'avis et la fiche Google.
 - **Les sous-titres sont calés sur les pauses de la voix, pas sur les mots** : sans reconnaissance vocale, un sous-titre peut décaler d'une demi-phrase si la lecture s'éloigne du script.
+- **La vidéo se joint par l'API du CRM, pas encore par son écran** : le sélecteur de fichier de l'interface n'accepte toujours que PDF, image et audio.
+- **La vidéo doit rester sous 8 Mo en MP4** : le montage produit un WebM, converti en MP4 960×540 avant d'être joint à l'étape (5 à 6 Mo pour une minute).
 - **Le gérant n'est pas toujours identifiable** sur LinkedIn : la vidéo est prête, mais il faut encore trouver à qui l'envoyer.
 
 ## Les traces : ce qui sonnait faux, ce que nous avons corrigé
@@ -97,4 +109,5 @@ Le seul coût est la collecte Apify faite pour la prospection du livrable 1, ré
 | Écran de fin v1 | La signature passait sous les sous-titres. | Signature remontée. |
 | Bandeau d'ouverture v1 | Il cachait le menu du site. | Bandeau déplacé sous le menu. |
 | Choix des prospects | UCAR Angers et Carrefour Nîmes bloquent la capture du site. | Remplacés par ADA Toulon Gare et Leo&Go. |
+| Envoi v1 | Le prospect recevait un lien GitHub vers la vidéo, et non la vidéo. | Vidéo MP4 jointe au message, envoyée en multipart par le moteur. |
 | Serveur v1 | Deux prises envoyées coup sur coup lançaient deux montages en même temps. | File d'attente : un montage à la fois. |

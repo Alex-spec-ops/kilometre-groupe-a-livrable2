@@ -1,0 +1,8 @@
+[14:14:23] Contrôle test 18, fichier .exe : {"ok":false,"erreur":"Étape 2 : type de pièce jointe inconnu."}
+[14:14:24] Contrôle vidéo WebM : {"ok":false,"erreur":"Étape 2 : vidéo refusée : seul le format MP4 passe sur LinkedIn."}
+[14:14:24] Maeen a_repondu = false
+[14:14:28] Enregistrement (MP4 5.1 Mo) : {"ok":true}
+[14:14:39] Envoi réel : {"ok":true}
+[14:14:41] Démarrage : {"ok":true,"inscrits":1,"exclus":0}
+[14:16:30] Résultat : inscription en_cours, échecs 1, journal ["14:15:03 campagne_demarree ok « Livrable 2 · vidéo en pièce jointe (test Maeen) » démarrée avec 1 contact(s)","14:15:39 invitation_acceptee ok Invitation acceptée (déjà en relation, invitation sautée)","14:16:45 message erreur Échec 1/3 : HTTP 413 : {\"object\":\"Error\",\"type\":\"provider/content_too_large\",\"title\":\"Content Too Large\",\"status\":413,\"req_id\":\"req-i81w\",\"detail\":\"The body of "]
+[14:16:32] Retour en simulation : {"ok":true}
